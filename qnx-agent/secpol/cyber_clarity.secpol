@@ -1,0 +1,32 @@
+# Cyber Clarity AI — Official QNX SDP 8.0 Security Policy (secpol) Fragment
+#
+# Compile standalone or merge into your target's base secpol.txt using QNX SDP 8.0:
+#   secpolcompile -o secpol.bin cyber_clarity.secpol
+#
+# Reference: QNX OS 8.0 System Security Guide — Security Policy Language (`secpol`)
+# - Every statement ends with a semicolon (;).
+# - Type names use alphanumeric characters and underscores only.
+# - Process manager abilities are granted via `allow <type> self:ability { ... };`
+#   and omitted abilities are denied by default once the policy is active.
+
+# Declare the confined security type for the Cyber Clarity monitoring agent
+type cyber_clarity_agent_t;
+
+# Grant strictly minimal process manager abilities:
+# - xprocess_query : read-only /proc/<pid>/ctl queries (DCMD_PROC_INFO, DCMD_PROC_MAPDEBUG_BASE)
+#                    across UIDs (note: QNX explicitly excludes /proc/<pid>/as from xprocess_query)
+# - public_channel : connect to public system channels (slogger2, io-sock)
+#
+# Destructive abilities (reboot, mem_phys, spawn_setuid, xprocess_debug, kill/procmgr_event)
+# are intentionally NOT granted and are locked out at startup via procmgr_ability().
+allow cyber_clarity_agent_t self:ability {
+    xprocess_query
+    public_channel
+};
+
+# Integration Note for Full BSP System Policies:
+# When merging this fragment into your target BSP's full secpol.txt:
+# 1. Assign the binary's startup transition from your launcher/slm type (e.g. startup_t):
+#      allow startup_t cyber_clarity_agent_t:process spawn;
+# 2. Grant channel/path rules matching your BSP's declared type names for
+#    slogger2, io-sock, and /var/log (exact target type names vary per BSP).
